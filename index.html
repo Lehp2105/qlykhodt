@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kho Vật tư Bệnh viện</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4ff;--card:#fff;--sidebar:#0f172a;
+  --tx:#0f172a;--tx2:#475569;--tx3:#94a3b8;
+  --bd:#e2e8f0;--bd2:#cbd5e1;
+  --blue:#3b82f6;--blue-bg:#eff6ff;--blue-dk:#1d4ed8;
+  --green:#16a34a;--green-bg:#f0fdf4;--green-md:#22c55e;
+  --amber:#d97706;--amber-bg:#fffbeb;--amber-md:#f59e0b;
+  --red:#dc2626;--red-bg:#fef2f2;--red-md:#ef4444;
+  --r:10px;--rl:14px;
+  --grad1:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);
+  --grad2:linear-gradient(135deg,#059669 0%,#10b981 100%);
+  --grad3:linear-gradient(135deg,#d97706 0%,#f59e0b 100%);
+  --grad4:linear-gradient(135deg,#dc2626 0%,#ef4444 100%);
+  --sh:0 4px 6px -1px rgba(0,0,0,.07),0 2px 4px -2px rgba(0,0,0,.05);
+  --sh-lg:0 10px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.05)
+}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:linear-gradient(135deg,#f0f4ff 0%,#e8f0fe 50%,#f0fdf4 100%);background-attachment:fixed;color:var(--tx);font-size:14px;min-height:100vh}
+
+/* ─── SCREENS ─── */
+.screen{display:none;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+.screen.on{display:flex}
+.box{background:var(--card);border-radius:14px;padding:32px 28px;width:100%;max-width:400px;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+.box-wide{max-width:500px}
+.box h1{font-size:22px;font-weight:700;color:var(--blue-dk);text-align:center;margin-bottom:4px}
+.box .sub{font-size:13px;color:var(--tx3);text-align:center;margin-bottom:24px}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.inp{width:100%;padding:10px 12px;border:1.5px solid var(--bd2);border-radius:var(--r);font-size:14px;color:var(--tx);background:#fff;font-family:inherit;outline:none;transition:border .15s}
+.inp:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+select.inp{cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:9px 16px;border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--bd2);background:#fff;color:var(--tx);font-family:inherit;transition:all .18s cubic-bezier(.4,0,.2,1);white-space:nowrap;text-decoration:none}
+.btn:hover{filter:brightness(.95);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.1)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-p{background:var(--grad1);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(59,130,246,.35)}
+.btn-p:hover{box-shadow:0 6px 20px rgba(59,130,246,.45)}
+.btn-s{background:var(--grad2);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(16,185,129,.35)}
+.btn-d{background:var(--red-bg);color:var(--red);border-color:#fca5a5}
+.btn-w{background:var(--amber-bg);color:var(--amber);border-color:#fcd34d}
+.btn-bl{width:100%;margin-top:8px}
+.btn-sm{padding:5px 10px;font-size:12px}
+.err{background:var(--red-bg);color:var(--red);border:1px solid #fca5a5;border-radius:var(--r);padding:9px 12px;font-size:13px;margin-top:10px;display:none;text-align:center}
+
+/* setup */
+.steps{counter-reset:s;margin:12px 0}
+.step{counter-increment:s;display:flex;gap:10px;margin-bottom:10px;font-size:13px;color:var(--tx2);align-items:flex-start}
+.step::before{content:counter(s);min-width:22px;height:22px;background:var(--blue);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+.step a{color:var(--blue)}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
+textarea.ta{font-family:monospace;font-size:11px;resize:vertical;min-height:100px;line-height:1.7}
+.tab-note{margin-top:14px;padding:10px 12px;background:var(--blue-bg);border-radius:var(--r);font-size:12px;color:var(--blue-dk);line-height:1.7}
+
+/* ─── APP ─── */
+#app{display:none;height:100vh;overflow:hidden}
+.layout{display:flex;height:100vh}
+
+/* SIDEBAR */
+.sb{width:230px;min-width:230px;background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;box-shadow:4px 0 20px rgba(0,0,0,.15)}
+.sb-brand{padding:16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-brand h2{font-size:14px;font-weight:700;color:#fff}
+.sb-brand span{font-size:11px;color:rgba(255,255,255,.5);display:block;margin-top:2px}
+.sb-user{margin:10px 10px 0;padding:9px 11px;background:rgba(255,255,255,.1);border-radius:var(--r);display:flex;align-items:center;gap:9px}
+.sb-av{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.sb-nm{font-size:12px;font-weight:600;color:#fff}
+.sb-rl{font-size:10px;color:rgba(255,255,255,.55)}
+.nav-grp{padding:12px 10px 2px}
+.nav-lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:.7px;text-transform:uppercase;padding:0 6px;margin-bottom:3px}
+.nav-i{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r);cursor:pointer;color:rgba(255,255,255,.65);font-size:13px;font-weight:500;transition:all .1s;margin-bottom:1px;user-select:none}
+.nav-i:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-i.active{background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(59,130,246,.1));color:#fff;font-weight:700;border-left:3px solid #60a5fa}
+.nav-ic{font-size:15px;width:20px;text-align:center}
+.nbadge{margin-left:auto;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;animation:pulse 2s infinite;box-shadow:0 0 0 0 rgba(239,68,68,.4)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}70%{box-shadow:0 0 0 6px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.sb-bot{margin-top:auto;padding:12px 10px}
+.out-btn{width:100%;padding:8px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.15);border-radius:var(--r);font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+.out-btn:hover{background:rgba(255,255,255,.18);color:#fff}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;background:var(--bg)}
+.pg{display:none;padding:16px 20px}.pg.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:12px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.ph h2{font-size:19px;font-weight:700}.ph p{font-size:12px;color:var(--tx2);margin-top:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+
+/* STATS */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
+.sc{background:var(--card);border:1px solid var(--bd);border-radius:var(--rl);padding:14px 16px;box-shadow:var(--sh);transition:all .2s;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--grad1)}
+.sc:hover{transform:translateY(-2px);box-shadow:var(--sh-lg)}
+.sc .lbl{font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.sc .val{font-size:28px;font-weight:800;line-height:1}.sc .sub{font-size:11px;color:var(--tx3);margin-top:4px}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--rl);margin-bottom:10px;box-shadow:var(--sh);transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:var(--sh-lg)}
+.card-hd{padding:11px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.card-hd.no-border{border-bottom:none}
+.ct{font-size:14px;font-weight:700}
+.card-body{padding:12px 14px}
+.card-body.no-pad{padding:0}
+
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:#f8fafc}
+th{text-align:left;padding:9px 12px;font-size:11px;font-weight:700;color:var(--tx3);border-bottom:2px solid var(--bd);white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}
+td{padding:9px 12px;border-bottom:1px solid var(--bd);color:var(--tx);vertical-align:middle}
+tr:last-child td{border-bottom:none}tbody tr:hover td{background:#f0f7ff;transition:background .15s}
+
+/* BADGE */
+.b{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.b-pend{background:var(--amber-bg);color:var(--amber)}
+.b-ok{background:var(--green-bg);color:var(--green)}
+.b-no{background:var(--red-bg);color:var(--red)}
+.b-info{background:var(--blue-bg);color:var(--blue-dk)}
+.b-gray{background:#f1f5f9;color:var(--tx2)}
+.tag-k{display:inline-block;padding:2px 8px;background:var(--blue-bg);color:var(--blue-dk);border-radius:20px;font-size:11px;font-weight:700}
+
+/* ALERT */
+.al{padding:9px 13px;border-radius:var(--r);font-size:12px;margin-bottom:10px;border:1px solid;display:flex;align-items:flex-start;gap:6px}
+.al-w{background:var(--amber-bg);color:var(--amber);border-color:#fcd34d}
+.al-ok{background:var(--green-bg);color:var(--green);border-color:#86efac}
+.al-e{background:var(--red-bg);color:var(--red);border-color:#fca5a5}
+.al-i{background:var(--blue-bg);color:var(--blue-dk);border-color:#93c5fd}
+
+/* PROGRESS */
+.prg{height:5px;background:var(--bd);border-radius:3px;overflow:hidden}
+.prf{height:100%;border-radius:3px;transition:width .3s}
+
+/* ITEM ROW */
+.ir{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--bd);border-radius:var(--r);margin-bottom:7px;background:#fff;transition:border .15s}
+.ir:hover{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.1);transform:translateX(2px)}
+.ir .info{flex:1}.ir .info strong{font-size:13px;display:block}
+.ir .info small{font-size:11px;color:var(--tx3);margin-top:2px;display:block}
+.ir .qw{display:flex;align-items:center;gap:5px}
+.qbtn{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--bd2);background:#fff;font-size:16px;cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .12s}
+.qbtn:hover{background:var(--blue-bg);border-color:var(--blue)}
+.qbtn:disabled{opacity:.35;cursor:not-allowed}
+.qinp{width:65px;text-align:center;font-size:15px;font-weight:700;padding:5px 3px;border:1.5px solid var(--bd2);border-radius:var(--r);font-family:inherit;color:var(--tx)}
+.qinp:focus{outline:none;border-color:var(--blue)}
+
+/* MODAL */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;backdrop-filter:blur(2px)}
+.mbg.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.mt{font-size:16px;font-weight:700}.xb{background:none;border:none;font-size:20px;cursor:pointer;color:var(--tx3);line-height:1}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:10px}
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:4px}
+@media(max-width:480px){.f2{grid-template-columns:1fr}}
+
+/* TAB */
+.tabs{display:flex;border-bottom:2px solid var(--bd);margin-bottom:12px}
+.tab{padding:8px 18px;font-size:13px;font-weight:600;border:none;background:none;cursor:pointer;color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-2px;font-family:inherit;transition:all .15s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;padding:13px 20px;border-radius:12px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transform:translateY(12px) scale(.95);transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;box-shadow:0 20px 40px rgba(0,0,0,.2);max-width:340px;backdrop-filter:blur(10px)}
+#toast.on{opacity:1;transform:translateY(0) scale(1)}
+.empty{text-align:center;padding:36px 20px;color:var(--tx3);font-size:13px}
+.loading{display:flex;align-items:center;justify-content:center;padding:30px;color:var(--tx3);gap:8px;font-size:13px}
+.sp{width:16px;height:16px;border:2px solid var(--bd2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(100px) scale(.8)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes shrink{from{width:100%}to{width:0%}}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+/* Mobile improvements */
+@media(max-width:768px){
+  .sb{width:0;min-width:0;position:fixed;z-index:500;height:100vh;transform:translateX(-100%);transition:transform .3s}
+  .sb.open{width:240px;min-width:240px;transform:translateX(0)}
+  .mobile-menu-btn{display:flex!important}
+  .pg{padding:10px 12px}
+  .sg{grid-template-columns:1fr 1fr}
+  .f2{grid-template-columns:1fr}
+  [style*="grid-template-columns:1fr 3"]{grid-template-columns:1fr!important}
+  [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important}
+}
+@media(min-width:769px){.mobile-menu-btn{display:none!important}}
+.sep{border:none;border-top:1px solid var(--bd);margin:12px 0}
+@media(max-width:768px){.sb{width:195px;min-width:195px}.pg{padding:12px 14px}.sg{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ═══ SETUP SCREEN ═══ -->
+<div id="setup-scr" class="screen">
+  <div class="box box-wide">
+    <h1>🏥 Kho Vật tư</h1>
+    <div class="sub">Cài đặt Supabase để share link cho nhiều người</div>
+    <div class="steps">
+      <div class="step">Vào <a href="https://supabase.com" target="_blank">supabase.com</a> → Sign up miễn phí → Tạo New Project</div>
+      <div class="step">Chờ project khởi tạo xong (~1 phút)</div>
+      <div class="step"><b>Project Settings</b> → <b>API</b> → Copy <code>Project URL</code> và <code>anon public key</code></div>
+      <div class="step">Vào <b>SQL Editor</b> → New query → Dán và chạy SQL setup bên dưới</div>
+      <div class="step">Điền URL + Key vào ô bên dưới → Bấm Kết nối</div>
+    </div>
+    <details style="margin-bottom:12px">
+      <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--blue);padding:6px 0">📋 Xem SQL cần chạy trong Supabase</summary>
+      <textarea class="inp ta" style="margin-top:8px;min-height:180px;font-size:10px" readonly>
+create table if not exists users(id text primary key,name text,username text unique,password text,role text,dept text,hospital text,created_at timestamptz default now());
+create table if not exists vattu(id text primary key,ma text,ten text,dvt text,tonkho int default 0,created_at timestamptz default now());
+create table if not exists dutru(id text primary key,dept text,vtid text,qty int,month text,created_at timestamptz default now());
+create table if not exists yeucau(id text primary key,dept text,items jsonb,status text default 'pending',month text,username text,created_at timestamptz default now());
+create table if not exists phieu(id text primary key,dept text,items jsonb,month text,approved_by text,nguoi_nhan text,created_at timestamptz default now());
+create table if not exists nhaplogs(id text primary key,vtid text,qty int,username text,created_at timestamptz default now());
+create table if not exists config(key text primary key,value text);
+alter table users disable row level security;
+alter table vattu disable row level security;
+alter table dutru disable row level security;
+alter table yeucau disable row level security;
+alter table phieu disable row level security;
+alter table nhaplogs disable row level security;
+alter table config disable row level security;
+insert into users values('u_admin','Admin Kho','admin','admin123','admin','','Bệnh viện',now()) on conflict do nothing;
+insert into config values('hospital','Bệnh viện Demo') on conflict do nothing;
+insert into config values('address','') on conflict do nothing;
+      </textarea>
+    </details>
+    <div class="fg"><label>Supabase Project URL</label><input id="sb-url" class="inp" placeholder="https://xxxx.supabase.co"></div>
+    <div class="fg"><label>Anon Public Key</label><input id="sb-key" class="inp" placeholder="eyJhbGciOi..."></div>
+    <div id="setup-err" class="err"></div>
+    <button class="btn btn-p btn-bl" onclick="doSetup()">Kết nối &amp; Lưu</button>
+    <div class="tab-note">💡 Sau khi kết nối, deploy file này lên <b>Netlify</b> (kéo thả) → Có link share cho tất cả mọi người dùng chung database!</div>
+  </div>
+</div>
+
+<!-- ═══ LOGIN SCREEN ═══ -->
+<div id="login-scr" class="screen">
+  <div class="box" style="max-width:430px">
+    <h1>🏥 Kho Vật tư</h1>
+    <div class="sub" id="login-hosp-name">Hệ thống quản lý xuất vật tư</div>
+
+    <div id="deploy-note" style="background:#fef9c3;border:1px solid #fde047;border-radius:8px;padding:11px 13px;margin-bottom:14px;font-size:12px;color:#713f12;line-height:1.7">
+      <b>⚠️ Cần mở qua web, không mở trực tiếp file!</b><br>
+      <b>Deploy Netlify miễn phí (1 phút):</b><br>
+      1. Vào <a href="https://app.netlify.com/drop" target="_blank" style="color:#1d4ed8;font-weight:700">app.netlify.com/drop</a><br>
+      2. Kéo thả file <b>hospital-supply.html</b> vào trang đó<br>
+      3. Copy link Netlify tạo ra → dùng link đó để đăng nhập &amp; share<br>
+      <button onclick="document.getElementById('deploy-note').style.display='none'" style="margin-top:6px;font-size:11px;padding:3px 10px;border:1px solid #a16207;background:#fff;border-radius:5px;cursor:pointer;color:#713f12">Đã deploy rồi, ẩn thông báo</button>
+    </div>
+
+    <div class="fld"><label>Tên đăng nhập</label><input id="l-un" class="inp" placeholder="Nhập tên đăng nhập" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="fld"><label>Mật khẩu</label><input id="l-pw" class="inp" type="password" placeholder="Nhập mật khẩu" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div id="login-err" class="err"></div>
+    <button class="btn btn-p btn-bl" id="login-btn" onclick="doLogin()">Đăng nhập →</button>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+ <div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sb">
+    <div class="sb-brand" style="display:flex;align-items:center;justify-content:space-between">
+      <div><h2>🏥 Kho Vật tư</h2><span id="sb-hosp">Bệnh viện</span></div>
+      <button class="mobile-menu-btn" onclick="closeMobileMenu()" style="background:rgba(255,255,255,.1);border:none;color:#fff;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:16px;align-items:center;justify-content:center">✕</button>
+    </div>
+    <div class="sb-user">
+      <div class="sb-av" id="sb-av">?</div>
+      <div><div class="sb-nm" id="sb-nm">...</div><div class="sb-rl" id="sb-rl">...</div></div>
+    </div>
+
+    <div id="nav-k" style="display:none">
+      <div class="nav-grp">
+        <div class="nav-lbl">Khoa của bạn</div>
+        <div class="nav-i" onclick="go('kh-db',this)"><span class="nav-ic">📊</span>Tổng quan</div>
+        <div class="nav-i" onclick="go('kh-dt',this)"><span class="nav-ic">📋</span>Dự trù tháng</div>
+        <div class="nav-i" onclick="go('kh-xt',this)"><span class="nav-ic">📤</span>Xin xuất vật tư</div>
+        <div class="nav-i" onclick="go('kh-ls',this)"><span class="nav-ic">📜</span>Lịch sử xuất</div>
+      </div>
+    </div>
+
+    <div id="nav-a" style="display:none">
+      <div class="nav-grp">
+        <div class="nav-lbl">Quản trị kho</div>
+        <div class="nav-i" onclick="go('ad-db',this)"><span class="nav-ic">📊</span>Tổng quan</div>
+        <div class="nav-i" onclick="go('ad-vt',this)"><span class="nav-ic">🏪</span>Danh mục vật tư</div>
+        <div class="nav-i" onclick="go('ad-nhap',this)"><span class="nav-ic">📦</span>Nhập kho</div>
+      </div>
+      <div class="nav-grp">
+        <div class="nav-lbl">Khoa &amp; Yêu cầu</div>
+        <div class="nav-i" onclick="go('ad-dt',this)"><span class="nav-ic">📋</span>Quản lý dự trù</div>
+        <div class="nav-i" onclick="go('ad-dy',this)"><span class="nav-ic">✅</span>Duyệt xuất <span class="nbadge" id="nbadge" style="display:none">0</span></div>
+        <div class="nav-i" onclick="go('ad-ph',this)"><span class="nav-ic">🖨️</span>Phiếu xuất</div>
+      </div>
+      <div class="nav-grp">
+        <div class="nav-lbl">Hệ thống</div>
+        <div class="nav-i" onclick="go('ad-us',this)"><span class="nav-ic">👥</span>Tài khoản</div>
+        <div class="nav-i" onclick="go('ad-cfg',this)"><span class="nav-ic">⚙️</span>Cài đặt</div>
+        <div class="nav-i" onclick="go('ad-log',this)"><span class="nav-ic">📋</span>Lịch sử HĐ</div>
+      </div>
+    </div>
+
+    <div class="sb-bot"><button class="out-btn" onclick="doLogout()">← Đăng xuất</button></div>
+  </div>
+
+  <!-- Overlay mobile -->
+  <div id="sb-overlay" onclick="closeMobileMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:499;backdrop-filter:blur(2px)"></div>
+
+  <!-- MAIN -->
+  <div class="main" id="main-content">
+    <!-- Mobile top bar -->
+    <div style="display:none;padding:10px 14px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.08)" class="mobile-menu-btn" id="mobile-topbar">
+      <button onclick="openMobileMenu()" style="background:var(--grad1);border:none;color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
+        ☰ Menu
+      </button>
+      <span style="font-weight:700;font-size:14px;color:var(--tx);margin-left:10px" id="mobile-page-title">Tổng quan</span>
+    </div>
+
+    <!-- ── KHOA: TỔNG QUAN ── -->
+    <div class="pg" id="pg-kh-db">
+      <div class="ph"><div><h2>Tổng quan tháng <span id="kh-m1"></span></h2><p id="kh-dsub"></p></div></div>
+      <div class="sg" id="kh-stats"></div>
+      <div class="card">
+        <div class="card-hd"><span class="ct">Dự trù còn lại tháng này</span></div>
+        <div class="tw"><table>
+          <thead><tr><th>Vật tư</th><th>ĐVT</th><th>Dự trù</th><th>Đã xuất</th><th>Còn lại</th><th style="min-width:120px">Tiến độ</th></tr></thead>
+          <tbody id="kh-db-tb"><tr><td colspan="6"><div class="loading"><div class="sp"></div>Đang tải...</div></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── KHOA: DỰ TRÙ ── -->
+    <div class="pg" id="pg-kh-dt">
+      <div class="ph">
+        <div><h2>Dự trù tháng <span id="kh-dtm"></span></h2><p>Nhập số lượng vật tư dự kiến dùng trong tháng</p></div>
+        <div class="row" style="margin:0;gap:8px">
+          <select class="inp" id="dt-mon" onchange="renderDtPage()" style="width:auto;padding:7px 11px"></select>
+          <button class="btn btn-p" onclick="submitDutru()">💾 Lưu dự trù</button>
+        </div>
+      </div>
+      <div id="kh-dt-alert"></div>
+      <div style="display:grid;grid-template-columns:1fr 380px;gap:14px;align-items:start">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--bd);background:#f8faff;display:flex;gap:8px;align-items:center">
+            <span>🔍</span>
+            <input id="dt-search" class="inp" placeholder="Tìm vật tư..." style="padding:7px 10px;font-size:13px" oninput="filterDt()">
+            <button class="btn btn-sm" onclick="clearSearch('dt-search',filterDt)" style="color:var(--tx3)">✕</button>
+          </div>
+          <div id="dt-items" style="padding:10px 12px;max-height:65vh;overflow-y:auto"></div>
+        </div>
+        <div>
+          <div class="card" id="dt-sum-card" style="display:none;position:sticky;top:10px">
+            <div class="card-hd"><span class="ct">Đã dự trù</span><span class="b b-ok">✓ Đã lưu</span></div>
+            <div class="card-body no-pad">
+              <div class="tw"><table><thead><tr><th>Vật tư</th><th>SL</th></tr></thead><tbody id="dt-sum-tb"></tbody></table></div>
+              <div id="dt-sum-total" style="padding:8px 12px;font-size:12px;color:var(--tx2);border-top:1px solid var(--bd)"></div>
+            </div>
+          </div>
+          <div class="card" id="dt-guide" style="background:var(--blue-bg);border-color:#93c5fd">
+            <div class="card-body" style="font-size:12px;color:var(--blue-dk);line-height:1.9">
+              <b>📋 Hướng dẫn</b><br>
+              1. Chọn tháng cần dự trù<br>
+              2. Tìm và nhập số lượng<br>
+              3. Bấm <b>Lưu dự trù</b><br>
+              <span style="font-size:11px;opacity:.8">Dự trù không trừ kho. Chỉ khi Admin duyệt mới trừ.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── KHOA: XIN XUẤT ── -->
+    <div class="pg" id="pg-kh-xt">
+      <div class="ph">
+        <div><h2>Xin xuất vật tư</h2><p>Chỉ trong phạm vi dự trù tháng hiện tại</p></div>
+        <button class="btn btn-p" onclick="submitXuat()">📤 Gửi yêu cầu</button>
+      </div>
+      <div id="kh-xt-alert"></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="xt-items" style="padding:10px 12px;max-height:72vh;overflow-y:auto"></div>
+      </div>
+    </div>
+
+    <!-- ── KHOA: LỊCH SỬ ── -->
+    <div class="pg" id="pg-kh-ls">
+      <div class="ph"><div><h2>Lịch sử xuất vật tư</h2></div></div>
+      <div class="card" style="padding:0">
+        <div class="tw"><table>
+          <thead><tr><th>Ngày</th><th>Mã phiếu</th><th>Vật tư</th><th>SL yêu cầu</th><th>SL cấp</th><th>Trạng thái</th></tr></thead>
+          <tbody id="kh-ls-tb"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: TỔNG QUAN ── -->
+    <div class="pg" id="pg-ad-db">
+      <div class="ph"><div><h2>Tổng quan kho</h2><p>Tháng <span id="ad-m1"></span></p></div></div>
+      <div class="sg" id="ad-stats"></div>
+
+      <!-- Widget thống kê nhanh full width -->
+      <div class="card" style="margin-bottom:12px;padding:0;overflow:hidden">
+        <div class="card-hd" style="background:linear-gradient(90deg,#1e3a8a,#2563eb);border:none">
+          <span class="ct" style="color:#fff">📈 Thống kê nhanh tháng <span id="ad-thongke-m" style="color:#93c5fd"></span></span>
+          <button class="btn btn-sm" onclick="renderAdDb()" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3)">🔄 Làm mới</button>
+        </div>
+        <div id="ad-thongke" style="padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-hd"><span class="ct">Tình trạng kho</span></div>
+          <div class="tw"><table>
+            <thead><tr><th>Vật tư</th><th>Tồn</th><th>Trạng thái</th></tr></thead>
+            <tbody id="ad-kho-sum"></tbody>
+          </table></div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="card-hd"><span class="ct">Yêu cầu chờ duyệt</span></div>
+          <div id="ad-pend" class="card-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: DANH MỤC VẬT TƯ ── -->
+    <div class="pg" id="pg-ad-vt">
+      <div class="ph">
+        <div><h2>Danh mục vật tư</h2></div>
+        <div class="row" style="margin:0">
+          <button class="btn btn-p" onclick="openM('m-vt')">+ Thêm vật tư</button>
+          <button class="btn" onclick="exVTExcel()">📊 Excel</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tw"><table>
+          <thead><tr><th>Mã</th><th>Tên vật tư</th><th>ĐVT</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody id="ad-vt-tb"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: NHẬP KHO ── -->
+    <div class="pg" id="pg-ad-nhap">
+      <div class="ph">
+        <div><h2>Nhập kho</h2><p>Cộng thêm số lượng khi hàng về</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <label class="btn btn-w" style="cursor:pointer" title="Import từ file Excel hoặc CSV">
+            📥 Import Excel/CSV
+            <input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcelCSV(this)">
+          </label>
+          <button class="btn" onclick="downloadImportTemplate()">📄 Tải file mẫu</button>
+          <button class="btn btn-s" onclick="submitNhap()">📦 Xác nhận nhập kho</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 380px;gap:14px;align-items:start">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--bd);background:#f8faff;display:flex;gap:8px;align-items:center">
+            <span>🔍</span>
+            <input id="nhap-search" class="inp" placeholder="Tìm vật tư..." style="padding:7px 10px;font-size:13px" oninput="filterNhap()">
+            <button class="btn btn-sm" onclick="clearSearch('nhap-search',filterNhap)" style="color:var(--tx3)">✕</button>
+          </div>
+          <div id="nhap-items" style="padding:10px 12px;max-height:65vh;overflow-y:auto"></div>
+        </div>
+        <div class="card" style="position:sticky;top:10px;margin-bottom:0">
+          <div class="card-hd"><span class="ct">Lịch sử nhập</span></div>
+          <div class="card-body no-pad">
+            <div class="tw"><table>
+              <thead><tr><th>Ngày</th><th>Vật tư</th><th>SL</th></tr></thead>
+              <tbody id="nhap-log-tb"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: DỰ TRÙ ── -->
+    <div class="pg" id="pg-ad-dt">
+      <div class="ph">
+        <div><h2>Quản lý dự trù</h2><p>Xem, sửa, xóa và xuất báo cáo</p></div>
+        <div class="row" style="margin:0">
+          <select class="inp" id="ad-dt-mon" onchange="renderAdDt()" style="width:auto;padding:7px 11px"></select>
+          <button class="btn" onclick="exDtExcel()">📊 Excel</button>
+          <button class="btn btn-p" onclick="exDtPDF()">🖨️ PDF</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tab-th" onclick="switchTab('th')">📊 Tổng hợp</button>
+        <button class="tab" id="tab-tk" onclick="switchTab('tk')">🏥 Từng khoa</button>
+      </div>
+      <div id="dt-panel-th">
+        <div class="card" style="padding:0">
+          <div class="tw"><table>
+            <thead><tr><th>Vật tư</th><th>ĐVT</th><th style="text-align:center">Tổng dự trù</th><th style="text-align:center">Đã xuất</th><th style="text-align:center">Còn lại</th><th>Khoa đã dự trù</th></tr></thead>
+            <tbody id="ad-dt-th-tb"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div id="dt-panel-tk" style="display:none">
+        <div class="row">
+          <select class="inp" id="dt-k-filter" onchange="renderDtTK()" style="width:auto;padding:7px 11px"><option value="">Tất cả khoa</option></select>
+          <input id="dt-k-search" class="inp" placeholder="Tìm vật tư..." style="width:180px;padding:7px 11px" oninput="renderDtTK()">
+        </div>
+        <div id="dt-tk-content"></div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: DUYỆT ── -->
+    <div class="pg" id="pg-ad-dy">
+      <div class="ph"><div><h2>Duyệt yêu cầu xuất</h2></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="dy-count-info" style="font-size:13px;color:var(--tx2)"></span>
+          <button class="btn btn-sm" onclick="renderAdDy()" style="color:var(--tx3)">🔄 Làm mới</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start">
+        <div id="ad-dy-list"></div>
+        <!-- Panel thống kê duyệt bên phải -->
+        <div>
+          <div class="card" style="position:sticky;top:10px;margin-bottom:0">
+            <div class="card-hd"><span class="ct">📊 Thống kê duyệt</span></div>
+            <div class="card-body" id="dy-stats-panel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: PHIẾU XUẤT ── -->
+    <div class="pg" id="pg-ad-ph">
+      <div class="ph">
+        <div><h2>Phiếu xuất vật tư</h2></div>
+        <div class="row" style="margin:0">
+          <select class="inp" id="ph-mon" onchange="renderAdPh()" style="width:auto;padding:7px 11px"></select>
+          <select class="inp" id="ph-k" onchange="renderAdPh()" style="width:auto;padding:7px 11px"><option value="">Tất cả khoa</option></select>
+          <button class="btn" onclick="exPhExcel()">📊 Excel</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start">
+        <div id="ad-ph-list"></div>
+        <!-- Tóm tắt bên phải -->
+        <div>
+          <div class="card" style="position:sticky;top:10px;margin-bottom:0">
+            <div class="card-hd"><span class="ct">📋 Tóm tắt tháng</span></div>
+            <div class="card-body no-pad">
+              <div class="tw"><table>
+                <thead><tr><th>Khoa</th><th style="text-align:center">Phiếu</th><th style="text-align:center">SL</th></tr></thead>
+                <tbody id="ph-summary-tb"></tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: TÀI KHOẢN ── -->
+    <div class="pg" id="pg-ad-us">
+      <div class="ph"><div><h2>Quản lý tài khoản</h2></div></div>
+      <div class="card">
+        <div class="card-hd"><span class="ct">Thêm tài khoản mới</span></div>
+        <div class="card-body">
+          <div class="f2">
+            <div class="fg"><label>Tên hiển thị / Tên khoa</label><input id="nu-nm" class="inp" placeholder="Khoa Tim mạch"></div>
+            <div class="fg"><label>Tên đăng nhập</label><input id="nu-un" class="inp" placeholder="timmach"></div>
+          </div>
+          <div class="f2">
+            <div class="fg"><label>Mật khẩu (≥1 ký tự)</label><input id="nu-pw" class="inp" type="password" placeholder="••••"></div>
+            <div class="fg"><label>Vai trò</label><select id="nu-rl" class="inp"><option value="khoa">Khoa (User)</option><option value="admin">Admin (Kho)</option></select></div>
+          </div>
+          <div id="nu-al" style="margin-bottom:8px"></div>
+          <button class="btn btn-p" onclick="createUser()">➕ Tạo tài khoản</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start">
+        <div class="card" style="padding:0;margin-bottom:0">
+          <div class="tw"><table>
+            <thead><tr><th>Tên hiển thị</th><th>Đăng nhập</th><th>Vai trò</th><th>Ngày tạo</th><th></th></tr></thead>
+            <tbody id="us-tb"></tbody>
+          </table></div>
+        </div>
+        <div class="card" style="position:sticky;top:10px;margin-bottom:0;background:var(--blue-bg);border-color:#93c5fd">
+          <div class="card-body" style="font-size:13px;color:var(--blue-dk);line-height:2">
+            <b>💡 Hướng dẫn</b><br>
+            Tạo 1 tài khoản cho mỗi khoa.<br>
+            Mật khẩu từ 1 ký tự trở lên.<br><br>
+            <b>Vai trò:</b><br>
+            🏥 <b>Khoa</b>: Dự trù + xin xuất<br>
+            👑 <b>Admin</b>: Quản lý toàn bộ<br><br>
+            <div id="us-role-stats" style="padding-top:10px;border-top:1px solid #93c5fd"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: CÀI ĐẶT ── -->
+    <div class="pg" id="pg-ad-cfg">
+      <div class="ph"><div><h2>Cài đặt hệ thống</h2></div></div>
+      <div class="card">
+        <div class="card-hd"><span class="ct">Thông tin bệnh viện</span></div>
+        <div class="card-body">
+          <div class="fg"><label>Tên bệnh viện</label><input id="cfg-hosp" class="inp" placeholder="Bệnh viện Đa khoa..."></div>
+          <div class="fg"><label>Địa chỉ</label><input id="cfg-addr" class="inp" placeholder="Số X, đường Y..."></div>
+          <button class="btn btn-p" onclick="saveCfg()">💾 Lưu cài đặt</button>
+        </div>
+      </div>
+      <div class="card" style="border-color:#fca5a5">
+        <div class="card-hd"><span class="ct" style="color:var(--red)">⚠️ Vùng nguy hiểm</span></div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--tx2);margin-bottom:10px">Xóa toàn bộ dữ liệu (không thể hoàn tác)</p>
+          <button class="btn btn-d" onclick="resetAll()">🗑️ Xóa toàn bộ dữ liệu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN: LỊCH SỬ HOẠT ĐỘNG ── -->
+    <div class="pg" id="pg-ad-log">
+      <div class="ph">
+        <div><h2>📋 Lịch sử hoạt động</h2><p>Theo dõi mọi thao tác trong hệ thống</p></div>
+        <button class="btn btn-sm" onclick="renderAdLog()">🔄 Làm mới</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="tw"><table>
+            <thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
+            <tbody id="log-tb"></tbody>
+          </table></div>
+        </div>
+        <div class="card" style="position:sticky;top:10px;margin-bottom:0">
+          <div class="card-hd"><span class="ct">Bộ lọc</span></div>
+          <div class="card-body">
+            <div class="fg"><label style="font-size:12px;font-weight:600;color:var(--tx2);display:block;margin-bottom:4px">Loại hoạt động</label>
+              <select id="log-type-filter" class="inp" onchange="renderAdLog()">
+                <option value="">Tất cả</option>
+                <option value="nhap">📦 Nhập kho</option>
+                <option value="xuat">📤 Xuất kho</option>
+                <option value="dutru">📋 Dự trù</option>
+                <option value="duyet">✅ Duyệt</option>
+              </select>
+            </div>
+            <div class="fg"><label style="font-size:12px;font-weight:600;color:var(--tx2);display:block;margin-bottom:4px">Khoa</label>
+              <select id="log-dept-filter" class="inp" onchange="renderAdLog()">
+                <option value="">Tất cả khoa</option>
+              </select>
+            </div>
+            <div id="log-stats" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+ </div><!-- /layout -->
+</div><!-- /app -->
+
+<!-- MODAL: Import Excel/CSV -->
+<div class="mbg" id="m-import">
+  <div class="modal" style="max-width:650px">
+    <div class="mh"><span class="mt">📥 Import vật tư từ Excel/CSV</span><button class="xb" onclick="closeM('m-import')">✕</button></div>
+    <div id="import-preview"></div>
+    <div class="mf">
+      <button class="btn" onclick="closeM('m-import')">Hủy</button>
+      <button class="btn btn-s" id="import-confirm-btn" onclick="confirmImport()">✅ Xác nhận nhập kho</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Thêm vật tư -->
+<div class="mbg" id="m-vt">
+  <div class="modal">
+    <div class="mh"><span class="mt">Thêm vật tư mới</span><button class="xb" onclick="closeM('m-vt')">✕</button></div>
+    <div class="f2">
+      <div class="fg"><label>Tên vật tư</label><input id="vt-ten" class="inp" placeholder="Bơm tiêm 5ml"></div>
+      <div class="fg"><label>Mã vật tư</label><input id="vt-ma" class="inp" placeholder="VT001"></div>
+    </div>
+    <div class="f2">
+      <div class="fg"><label>Đơn vị tính</label>
+        <select id="vt-dvt" class="inp"><option>cái</option><option>chiếc</option><option>hộp</option><option>cuộn</option><option>chai</option><option>túi</option><option>bịch</option><option>bộ</option><option>tờ</option><option>lọ</option><option>gói</option><option>đôi</option><option>gam</option><option>kg</option><option>can</option><option>tệp</option><option>cây</option><option>tập</option><option>quyển</option><option>viên</option></select>
+      </div>
+      <div class="fg"><label>Tồn kho ban đầu</label><input id="vt-qty" class="inp" type="number" min="0" value="0"></div>
+    </div>
+    <div id="vt-al" style="margin-bottom:6px"></div>
+    <div class="mf"><button class="btn" onclick="closeM('m-vt')">Hủy</button><button class="btn btn-p" onclick="saveVT()">Thêm</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Duyệt -->
+<div class="mbg" id="m-dy">
+  <div class="modal">
+    <div class="mh"><span class="mt">Duyệt yêu cầu xuất</span><button class="xb" onclick="closeM('m-dy')">✕</button></div>
+    <div id="m-dy-info" style="padding:9px 12px;background:var(--blue-bg);border-radius:var(--r);font-size:13px;margin-bottom:12px;color:var(--tx2)"></div>
+    <div id="m-dy-alerts"></div>
+    <div id="m-dy-items"></div>
+    <div class="mf">
+      <button class="btn" onclick="closeM('m-dy')">Đóng</button>
+      <button class="btn btn-d" onclick="rejectYC()">✕ Từ chối</button>
+      <button class="btn btn-s" onclick="approveYC()">✓ Duyệt xuất</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Xem & in phiếu -->
+<div class="mbg" id="m-ph">
+  <div class="modal" style="max-width:620px">
+    <div class="mh"><span class="mt" id="m-ph-title">Phiếu xuất kho</span><button class="xb" onclick="closeM('m-ph')">✕</button></div>
+    <div style="background:var(--blue-bg);border:1.5px solid #93c5fd;border-radius:var(--r);padding:10px 13px;margin-bottom:12px;display:flex;align-items:center;gap:9px">
+      <span style="font-size:13px;font-weight:600;color:var(--blue-dk);white-space:nowrap">Người nhận hàng:</span>
+      <input id="ph-nn" class="inp" placeholder="Nhập họ tên người nhận..." style="flex:1;padding:7px 10px;font-size:13px">
+    </div>
+    <div id="m-ph-body" style="border:1px solid var(--bd);border-radius:var(--r);padding:14px;background:#fafafa;font-size:12px"></div>
+    <div class="mf">
+      <button class="btn" onclick="closeM('m-ph')">Đóng</button>
+      <button class="btn btn-p" onclick="doPrintPhieu()">🖨️ Xuất PDF &amp; In</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  SUPABASE CLIENT (REST + REALTIME)
+// ═══════════════════════════════════════════
+let SB_URL='', SB_KEY='';
+let supaClient=null; // Supabase JS client cho Realtime
+
+function getSupaClient(){
+  if(!supaClient && SB_URL && SB_KEY){
+    supaClient=supabase.createClient(SB_URL, SB_KEY,{
+      realtime:{ params:{ eventsPerSecond: 10 } }
+    });
+  }
+  return supaClient;
+}
+
+async function sbReq(path, method='GET', body=null){
+  const opts={
+    method,
+    headers:{
+      'apikey':SB_KEY,
+      'Authorization':'Bearer '+SB_KEY,
+      'Content-Type':'application/json',
+      'Prefer':'return=representation'
+    },
+    mode:'cors'
+  };
+  if(body) opts.body=JSON.stringify(body);
+  let r;
+  try{
+    r=await fetch(SB_URL+'/rest/v1/'+path, opts);
+  }catch(e){
+    throw new Error('Không thể kết nối Supabase. Vui lòng mở qua Netlify.');
+  }
+  if(!r.ok){ const e=await r.text(); throw new Error(e); }
+  const t=r.status===204?'[]':await r.text();
+  try{ return JSON.parse(t); }catch{ return []; }
+}
+
+const DB={
+  async get(table, filter=''){
+    return sbReq(table+'?'+filter+'&order=created_at.asc');
+  },
+  async insert(table, data){
+    return sbReq(table, 'POST', data);
+  },
+  async update(table, id, data){
+    return sbReq(table+'?id=eq.'+id, 'PATCH', data);
+  },
+  async remove(table, id){
+    return sbReq(table+'?id=eq.'+id, 'DELETE');
+  },
+  async removeWhere(table, filter){
+    return sbReq(table+'?'+filter, 'DELETE');
+  },
+  async getCfg(key){
+    const r=await sbReq('config?key=eq.'+key); return r[0]?.value||'';
+  },
+  async setCfg(key, value){
+    await sbReq('config?key=eq.'+key,'PATCH',{value});
+  }
+};
+
+function uid(){ return 'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,7); }
+
+// ═══════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════
+function showScr(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  const el=document.getElementById(id); if(el) el.classList.add('on');
+}
+
+async function doSetup(){
+  const url=document.getElementById('sb-url').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('sb-key').value.trim();
+  const errEl=document.getElementById('setup-err');
+  errEl.style.display='none';
+  if(!url||!key){errEl.textContent='Vui lòng nhập URL và Key';errEl.style.display='block';return;}
+  SB_URL=url; SB_KEY=key;
+  try{
+    await fetch(url+'/rest/v1/users?limit=1',{headers:{'apikey':key,'Authorization':'Bearer '+key}});
+    localStorage.setItem('sb_url',url); localStorage.setItem('sb_key',key);
+    showScr('login-scr');
+    toast('Kết nối Supabase thành công!');
+  }catch(e){
+    errEl.textContent='Không thể kết nối: '+e.message; errEl.style.display='block';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let CU=null;
+let VT=[],DT=[],YC=[],PH=[],US=[],NL=[];
+let CFG={hospital:'Bệnh viện',address:''};
+let selYCId=null, curPH=null;
+
+const NOW=new Date();
+const MONTHS=[];
+for(let i=0;i<6;i++){const d=new Date(NOW.getFullYear(),NOW.getMonth()-i,1);MONTHS.push(`${d.getMonth()+1}/${d.getFullYear()}`);}
+const CM=MONTHS[0];
+
+// ═══════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════
+async function doLogin(){
+  const un=document.getElementById('l-un').value.trim();
+  const pw=document.getElementById('l-pw').value;
+  const err=document.getElementById('login-err');
+  const btn=document.getElementById('login-btn');
+  if(!un||!pw){err.textContent='Vui lòng nhập đầy đủ';err.style.display='block';return;}
+  err.style.display='none'; btn.disabled=true; btn.textContent='Đang đăng nhập...';
+  try{
+    // Query by username first, then check password in JS
+    const users=await DB.get('users','username=eq.'+encodeURIComponent(un));
+    const matched=users.filter(u=>u.password===pw);
+    if(!matched.length){err.textContent='Tên đăng nhập hoặc mật khẩu không đúng';err.style.display='block';btn.disabled=false;btn.textContent='Đăng nhập →';return;}
+    const users2=matched;
+    CU=users2[0];
+    localStorage.setItem('cu_id',CU.id);
+    await bootApp();
+  }catch(e){
+    let msg=e.message;
+    if(msg.includes('fetch')||msg.includes('Failed')||msg.includes('NetworkError')){
+      msg='⚠️ Không kết nối được database. Nếu bạn đang mở file trực tiếp (file://), hãy upload lên Netlify để dùng. Xem hướng dẫn bên dưới.';
+    }
+    err.innerHTML=msg+'<br><br><a href="https://netlify.com" target="_blank" style="color:var(--blue);font-weight:600">→ Upload lên Netlify miễn phí</a>';
+    err.style.display='block';btn.disabled=false;btn.textContent='Đăng nhập →';
+  }
+}
+
+function doLogout(){
+  stopAutoRefresh();
+  CU=null; localStorage.removeItem('cu_id');
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-btn').disabled=false;
+  document.getElementById('login-btn').textContent='Đăng nhập →';
+  document.getElementById('l-un').value='';
+  document.getElementById('l-pw').value='';
+  showScr('login-scr');
+}
+
+// ═══════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════
+async function bootApp(){
+  showScr('__none__');
+  document.getElementById('app').style.display='flex';
+
+  // Load config
+  const [hosp,addr]=await Promise.all([DB.getCfg('hospital'),DB.getCfg('address')]);
+  CFG={hospital:hosp||'Bệnh viện',address:addr||''};
+
+  // Sidebar
+  H('sb-hosp',CFG.hospital);
+  H('sb-nm',CU.name);
+  H('sb-av',CU.name.charAt(0).toUpperCase());
+  H('sb-rl',CU.role==='admin'?'👑 Admin Kho':'🏥 '+(CU.dept||'Khoa'));
+  H('login-hosp-name',CFG.hospital);
+
+  // Month selects
+  ['dt-mon','ad-dt-mon','ph-mon'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.innerHTML=MONTHS.map(m=>`<option value="${m}" ${m===CM?'selected':''}>${m}</option>`).join('');
+  });
+
+  // Nav
+  H('kh-m1',CM); H('kh-dtm',CM); H('ad-m1',CM);
+  H('kh-dsub','Khoa: '+(CU.dept||''));
+
+  if(CU.role==='admin'){
+    document.getElementById('nav-a').style.display='';
+    document.getElementById('nav-k').style.display='none';
+    await loadAll();
+    go('ad-db');
+  } else {
+    document.getElementById('nav-k').style.display='';
+    document.getElementById('nav-a').style.display='none';
+    await loadAll();
+    go('kh-db');
+  }
+  // Bắt đầu auto refresh sau khi load xong
+  startAutoRefresh();
+  // Xin quyền thông báo
+  if(Notification.permission==='default') Notification.requestPermission();
+}
+
+async function loadAll(){
+  const [vt,dt,yc,ph,us,nl]=await Promise.all([
+    DB.get('vattu'),DB.get('dutru'),DB.get('yeucau','order=created_at.desc'),
+    DB.get('phieu','order=created_at.desc'),DB.get('users'),
+    DB.get('nhaplogs','order=created_at.desc&limit=40')
+  ]);
+  VT=vt; DT=dt; YC=yc; PH=ph; US=us; NL=nl;
+  updateBadge();
+}
+
+function updateBadge(){
+  const n=YC.filter(y=>y.status==='pending').length;
+  const b=document.getElementById('nbadge');
+  if(b){b.textContent=n;b.style.display=n?'':'none';}
+}
+
+// ── REALTIME SYNC qua Supabase Websocket ──
+let _realtimeChannels=[];
+let _debounceTimer=null;
+
+function debouncedRefresh(tables=[]){
+  clearTimeout(_debounceTimer);
+  _debounceTimer=setTimeout(async()=>{
+    try{
+      const promises=[];
+      if(tables.includes('yeucau')||tables.includes('all')) promises.push(DB.get('yeucau','order=created_at.desc').then(d=>{YC=d;}));
+      if(tables.includes('phieu')||tables.includes('all')) promises.push(DB.get('phieu','order=created_at.desc').then(d=>{PH=d;}));
+      if(tables.includes('vattu')||tables.includes('all')) promises.push(DB.get('vattu').then(d=>{VT=d;}));
+      if(tables.includes('dutru')||tables.includes('all')) promises.push(DB.get('dutru').then(d=>{DT=d;}));
+      if(tables.includes('nhaplogs')||tables.includes('all')) promises.push(DB.get('nhaplogs','order=created_at.desc&limit=40').then(d=>{NL=d;}));
+      if(tables.includes('users')||tables.includes('all')) promises.push(DB.get('users').then(d=>{US=d;}));
+      await Promise.all(promises);
+      updateBadge();
+      const pg=document.querySelector('.pg.active')?.id?.replace('pg-','');
+      if(pg) render(pg);
+    }catch(e){}
+  }, 300);
+}
+
+function startAutoRefresh(){
+  stopAutoRefresh();
+  const sb=getSupaClient();
+
+  if(sb){
+    // Supabase Realtime Websocket - tức thì, không delay
+    ['yeucau','phieu','vattu','dutru','nhaplogs'].forEach(table=>{
+      const ch=sb.channel('rt-'+table+'-'+Date.now())
+        .on('postgres_changes',{event:'*',schema:'public',table},payload=>{
+          if(table==='yeucau' && payload.eventType==='INSERT' && CU?.role==='admin'){
+            const yc=payload.new;
+            if(yc?.status==='pending') showNotif('Yêu cầu xuất mới từ '+yc.dept, yc.dept);
+          }
+          debouncedRefresh([table]);
+        })
+        .subscribe();
+      _realtimeChannels.push(ch);
+    });
+  }
+
+  // Fallback polling 30s phòng khi Realtime ngắt
+  const fallbackId=setInterval(()=>{
+    if(!document.hidden) debouncedRefresh(['yeucau','phieu']);
+  }, 30000);
+  _realtimeChannels.push({unsubscribe:()=>clearInterval(fallbackId)});
+}
+
+function stopAutoRefresh(){
+  _realtimeChannels.forEach(ch=>{try{ch.unsubscribe();}catch{}});
+  _realtimeChannels=[];
+  clearTimeout(_debounceTimer);
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && CU) debouncedRefresh(['yeucau','phieu']);
+});
+window.addEventListener('online',()=>{ if(CU){toast('🔗 Đã kết nối lại!');debouncedRefresh(['all']);}});
+window.addEventListener('offline',()=>{ toast('⚠️ Mất kết nối mạng!','warn'); });
+// ═══════════════════════════════════════════
+//  MOBILE MENU
+// ═══════════════════════════════════════════
+function openMobileMenu(){
+  document.querySelector('.sb').classList.add('open');
+  document.getElementById('sb-overlay').style.display='block';
+}
+function closeMobileMenu(){
+  document.querySelector('.sb').classList.remove('open');
+  document.getElementById('sb-overlay').style.display='none';
+}
+
+// Update mobile page title on nav
+const _origGo=go;
+window.go=function(id,el){
+  _origGo(id,el);
+  closeMobileMenu();
+  const titles={
+    'kh-db':'Tổng quan','kh-dt':'Dự trù tháng','kh-xt':'Xin xuất vật tư','kh-ls':'Lịch sử xuất',
+    'ad-db':'Tổng quan kho','ad-vt':'Danh mục vật tư','ad-nhap':'Nhập kho',
+    'ad-dt':'Quản lý dự trù','ad-dy':'Duyệt xuất','ad-ph':'Phiếu xuất',
+    'ad-us':'Tài khoản','ad-cfg':'Cài đặt','ad-log':'Lịch sử hoạt động'
+  };
+  const t=document.getElementById('mobile-page-title');
+  if(t) t.textContent=titles[id]||'';
+};
+
+// ═══════════════════════════════════════════
+//  LỊCH SỬ HOẠT ĐỘNG
+// ═══════════════════════════════════════════
+// Log được tổng hợp từ nhaplogs + yeucau + dutru + phieu
+function renderAdLog(){
+  const typeF=document.getElementById('log-type-filter')?.value||'';
+  const deptF=document.getElementById('log-dept-filter')?.value||'';
+
+  // Fill dept filter
+  const depts=[...new Set([
+    ...YC.map(y=>y.dept),
+    ...PH.map(p=>p.dept),
+    ...DT.map(d=>d.dept)
+  ])].sort();
+  const dSel=document.getElementById('log-dept-filter');
+  if(dSel){
+    const cur=dSel.value;
+    dSel.innerHTML='<option value="">Tất cả khoa</option>'+depts.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${d}</option>`).join('');
+  }
+
+  // Build unified activity list
+  const logs=[];
+
+  // Nhập kho
+  if(!typeF||typeF==='nhap'){
+    NL.forEach(l=>{
+      const vt=gVT(l.vtid);
+      logs.push({
+        time:l.created_at, type:'nhap', icon:'📦',
+        user:l.username||'Admin', dept:'Kho',
+        action:'Nhập kho', detail:`${vt?vt.ten:l.vtid}: +${l.qty} ${vt?vt.dvt:''}`
+      });
+    });
+  }
+
+  // Dự trù
+  if(!typeF||typeF==='dutru'){
+    DT.forEach(d=>{
+      if(deptF&&d.dept!==deptF) return;
+      const vt=gVT(d.vtid);
+      logs.push({
+        time:d.created_at, type:'dutru', icon:'📋',
+        user:d.dept, dept:d.dept,
+        action:'Gửi dự trù', detail:`${vt?vt.ten:d.vtid}: ${d.qty} ${vt?vt.dvt:''} · T${d.month}`
+      });
+    });
+  }
+
+  // Yêu cầu xuất
+  if(!typeF||typeF==='xuat'){
+    YC.filter(y=>y.status!=='pending').forEach(y=>{
+      if(deptF&&y.dept!==deptF) return;
+      const status=y.status==='approved'?'✅ Đã duyệt':'❌ Từ chối';
+      logs.push({
+        time:y.created_at, type:'xuat', icon:'📤',
+        user:y.username||y.dept, dept:y.dept,
+        action:'Xin xuất vật tư', detail:`${y.items?.length||0} loại · ${status}`
+      });
+    });
+  }
+
+  // Duyệt phiếu
+  if(!typeF||typeF==='duyet'){
+    PH.forEach(p=>{
+      if(deptF&&p.dept!==deptF) return;
+      const tot=(p.items||[]).reduce((s,i)=>s+(i.qty||0),0);
+      logs.push({
+        time:p.created_at, type:'duyet', icon:'✅',
+        user:p.approved_by||'Admin', dept:p.dept,
+        action:'Duyệt xuất kho', detail:`${p.dept} · ${p.items?.length||0} loại · ${tot} đơn vị`
+      });
+    });
+  }
+
+  // Sort by time desc
+  logs.sort((a,b)=>new Date(b.time)-new Date(a.time));
+
+  const typeColor={
+    nhap:'#0891b2', dutru:'#7c3aed', xuat:'#d97706', duyet:'#16a34a'
+  };
+
+  H('log-tb', logs.length ? logs.map(l=>`
+    <tr>
+      <td style="white-space:nowrap;font-size:12px;color:var(--tx3)">${fmtDT(l.time)}</td>
+      <td><span style="font-weight:600;font-size:12px">${l.user}</span></td>
+      <td><span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:${typeColor[l.type]}20;color:${typeColor[l.type]}">${l.icon} ${l.action}</span></td>
+      <td style="font-size:12px;color:var(--tx2)">${l.detail}</td>
+    </tr>`).join('') :
+    '<tr><td colspan="4"><div class="empty">Chưa có hoạt động nào</div></td></tr>');
+
+  // Stats
+  const typeCounts={nhap:0,dutru:0,xuat:0,duyet:0};
+  logs.forEach(l=>typeCounts[l.type]=(typeCounts[l.type]||0)+1);
+  H('log-stats',`
+    <div style="font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:8px">Thống kê (${logs.length} hoạt động)</div>
+    ${Object.entries({nhap:'📦 Nhập kho',dutru:'📋 Dự trù',xuat:'📤 Xin xuất',duyet:'✅ Duyệt'}).map(([k,v])=>`
+      <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px">
+        <span>${v}</span><span style="font-weight:700;color:${typeColor[k]}">${typeCounts[k]||0}</span>
+      </div>`).join('')}
+  `);
+}
+
+function fmtDT(s){
+  if(!s)return'-';
+  const d=new Date(s);
+  return d.toLocaleDateString('vi-VN')+' '+d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ═══════════════════════════════════════════
+//  IMPORT EXCEL / CSV VÀO KHO
+// ═══════════════════════════════════════════
+let importData = []; // dữ liệu đã parse, chờ xác nhận
+
+function downloadImportTemplate(){
+  // Tạo file Excel mẫu với đúng cột
+  const wb=XLSX.utils.book_new();
+  const wsData=[
+    ['ten_vat_tu','don_vi','so_luong'],
+    ['Bút bi xanh','cái',10],
+    ['Giấy A4','tờ',5],
+    ['Băng dính','cuộn',3],
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:35},{wch:12},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,ws,'NhapKho');
+  XLSX.writeFile(wb,'Mau_NhapKho.xlsx');
+  toast('Đã tải file mẫu!');
+}
+
+function importExcelCSV(input){
+  const file=input.files[0]; if(!file) return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  const reader=new FileReader();
+
+  reader.onload=function(e){
+    try{
+      let rows=[];
+      if(ext==='csv'){
+        // Parse CSV
+        const text=e.target.result;
+        const lines=text.split('\n').filter(l=>l.trim());
+        const headers=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/['"]/g,''));
+        for(let i=1;i<lines.length;i++){
+          const cols=lines[i].split(',').map(c=>c.trim().replace(/['"]/g,''));
+          if(cols.length<2) continue;
+          const obj={};
+          headers.forEach((h,j)=>obj[h]=cols[j]||'');
+          rows.push(obj);
+        }
+      } else {
+        // Parse Excel
+        const data=new Uint8Array(e.target.result);
+        const wb=XLSX.read(data,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+        // Normalize keys to lowercase
+        rows=rows.map(r=>{
+          const nr={};
+          Object.keys(r).forEach(k=>nr[k.toLowerCase().trim().replace(/\s+/g,'_')]=r[k]);
+          return nr;
+        });
+      }
+
+      // Map columns - tìm cột tên, đơn vị, số lượng linh hoạt
+      const findCol=(obj,variants)=>{
+        for(const v of variants){
+          if(obj[v]!==undefined && obj[v]!=='') return obj[v];
+        }
+        return null;
+      };
+
+      importData=[];
+      const errors=[];
+
+      rows.forEach((r,i)=>{
+        const ten=findCol(r,['ten_vat_tu','ten','tên','tên vật tư','name','vat_tu','ten_vt']);
+        const dvt=findCol(r,['don_vi','dvt','đơn vị','don vi','unit','dv']);
+        const qty=findCol(r,['so_luong','qty','số lượng','so luong','quantity','sl','so_luong_nhap']);
+
+        if(!ten){ errors.push(`Dòng ${i+2}: Không tìm thấy tên vật tư`); return; }
+        const qtyNum=parseInt(qty)||0;
+        if(qtyNum<=0){ return; } // bỏ qua dòng số lượng 0
+
+        // Tìm xem vật tư đã có trong hệ thống chưa (so khớp tên)
+        const existVT=VT.find(v=>v.ten.toLowerCase().trim()===String(ten).toLowerCase().trim());
+
+        importData.push({
+          ten: String(ten).trim(),
+          dvt: dvt?String(dvt).trim():(existVT?.dvt||'cái'),
+          qty: qtyNum,
+          existVT: existVT||null,
+          isNew: !existVT
+        });
+      });
+
+      // Hiển thị preview
+      if(!importData.length && !errors.length){
+        document.getElementById('import-preview').innerHTML='<div class="al al-w">⚠️ Không có dữ liệu hợp lệ. Kiểm tra lại file hoặc tải file mẫu.</div>';
+        openM('m-import'); return;
+      }
+
+      const matched=importData.filter(x=>!x.isNew);
+      const newItems=importData.filter(x=>x.isNew);
+      const rows_html=importData.map((x,i)=>`
+        <tr>
+          <td>${i+1}</td>
+          <td><strong>${x.ten}</strong>${x.isNew?'<span class="b b-info" style="margin-left:6px;font-size:10px">Mới</span>':''}</td>
+          <td style="text-align:center">${x.dvt}</td>
+          <td style="text-align:center;font-weight:700;color:var(--green-md)">+${x.qty}</td>
+          <td style="font-size:11px;color:var(--tx3)">${x.existVT?`Tồn hiện: ${x.existVT.tonkho} → ${x.existVT.tonkho+x.qty}`:'Tạo mới vật tư'}</td>
+        </tr>`).join('');
+
+      document.getElementById('import-preview').innerHTML=`
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <span class="b b-ok">✓ ${matched.length} vật tư đã có</span>
+          ${newItems.length?`<span class="b b-info">${newItems.length} vật tư mới sẽ được tạo</span>`:''}
+          ${errors.length?`<span class="b b-no">${errors.length} dòng lỗi</span>`:''}
+        </div>
+        ${errors.length?`<div class="al al-w" style="margin-bottom:10px">${errors.join('<br>')}</div>`:''}
+        <div class="tw"><table>
+          <thead><tr><th>#</th><th>Tên vật tư</th><th>ĐVT</th><th style="text-align:center">SL nhập</th><th>Ghi chú</th></tr></thead>
+          <tbody>${rows_html}</tbody>
+        </table></div>
+        <div style="margin-top:10px;font-size:12px;color:var(--tx2)">Tổng: <b>${importData.length}</b> vật tư · <b>${importData.reduce((s,x)=>s+x.qty,0)}</b> đơn vị</div>
+      `;
+      openM('m-import');
+    }catch(err){
+      toast('Lỗi đọc file: '+err.message,'err');
+    }
+    // Reset input để có thể chọn lại cùng file
+    input.value='';
+  };
+
+  if(ext==='csv') reader.readAsText(file,'UTF-8');
+  else reader.readAsArrayBuffer(file);
+}
+
+async function confirmImport(){
+  if(!importData.length){toast('Không có dữ liệu','warn');return;}
+  const btn=document.getElementById('import-confirm-btn');
+  btn.disabled=true; btn.textContent='Đang nhập...';
+
+  try{
+    const toUpdate=[], toInsert=[], logs=[];
+
+    for(const x of importData){
+      if(x.existVT){
+        // Cộng thêm vào vật tư đã có
+        toUpdate.push({id:x.existVT.id, tonkho:x.existVT.tonkho+x.qty});
+        logs.push({id:uid(),vtid:x.existVT.id,qty:x.qty,username:CU.name+'(import)'});
+      } else {
+        // Tạo vật tư mới + nhập kho
+        const newId=uid();
+        const ma='VT'+String(VT.length+toInsert.length+1).padStart(3,'0');
+        toInsert.push({id:newId,ma,ten:x.ten,dvt:x.dvt,tonkho:x.qty});
+        logs.push({id:uid(),vtid:newId,qty:x.qty,username:CU.name+'(import)'});
+      }
+    }
+
+    // Thực hiện tất cả
+    await Promise.all([
+      ...toUpdate.map(u=>DB.update('vattu',u.id,{tonkho:u.tonkho})),
+      toInsert.length?DB.insert('vattu',toInsert):Promise.resolve(),
+      DB.insert('nhaplogs',logs)
+    ]);
+
+    await loadAll(); closeM('m-import'); renderAdNhap(); renderAdVT();
+    importData=[];
+    toast(`✅ Import thành công! ${toUpdate.length} cập nhật, ${toInsert.length} vật tư mới.`);
+  }catch(err){
+    toast('Lỗi import: '+err.message,'err');
+  }finally{
+    btn.disabled=false; btn.textContent='✅ Xác nhận nhập kho';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  KHỞI ĐỘNG
+// ═══════════════════════════════════════════
+(async function init(){
+  // Ẩn thông báo deploy nếu đang chạy trên web server
+  if(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'){
+    const note=document.getElementById('deploy-note');
+    if(note) note.style.display='none';
+  }
+  // ── Cấu hình Supabase (đã tích hợp sẵn) ──
+  SB_URL='https://leoygeywzairhucpgald.supabase.co';
+  SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxlb3lnZXl3emFpcmh1Y3BnYWxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwMDIwNzIsImV4cCI6MjA5MzU3ODA3Mn0.pLpOX1BDZhRI0ZWqBwJa9C0_g5o87EEvQpTmuc1tAZg';
+  localStorage.setItem('sb_url',SB_URL);
+  localStorage.setItem('sb_key',SB_KEY);
+  // Thử khôi phục session
+  const savedId=localStorage.getItem('cu_id');
+  if(savedId){
+    try{
+      const users=await DB.get('users','id=eq.'+savedId);
+      if(users.length){CU=users[0];await bootApp();return;}
+    }catch(e){}
+  }
+  // Load tên bệnh viện cho login screen
+  try{const h=await DB.getCfg('hospital');if(h)H('login-hosp-name',h);}catch{}
+  showScr('login-scr');
+})();
+</script>
+</body>
+</html>
